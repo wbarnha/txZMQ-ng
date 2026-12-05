@@ -23,6 +23,7 @@ class ZmqReactorShutdownTestCase(ReactorBuilder):
             factory.reactor = reactor
             factory.registerForShutdown()
             factory.shutdown()
+            factory.shutdown()
             reactor.stop()
         reactor.callWhenRunning(_test)
         reactor.run()
@@ -37,6 +38,12 @@ class ZmqReactorShutdownTestCase(ReactorBuilder):
             reactor.stop()
         reactor.callWhenRunning(_test)
         reactor.run()
+
+    def test_factory_shutdown_is_idempotent(self):
+        factory = ZmqFactory()
+
+        factory.shutdown()
+        factory.shutdown()
 
 
 globals().update(ZmqReactorShutdownTestCase.makeTestCaseClasses())

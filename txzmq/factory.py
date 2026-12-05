@@ -49,18 +49,21 @@ class ZmqFactory(object):
         and terminating ZeroMQ context. Also cleans up
         Twisted reactor.
         """
+        if self.context is None:
+            return
+
         for connection in self.connections.copy():
             connection.shutdown()
 
-        self.connections = None
-
-        self.context.term()
+        context, self.context = self.context, None
+        context.term()
         self.context = None
         if self.trigger:
+            trigger, self.trigger = self.trigger, None
             try:
-                self.reactor.removeSystemEventTrigger(self.trigger)
-            except Exception:
-                pass  # just ignore while triggered by the reactor
+                self.reactor.removeSystemEventTrigger(trigger)
+            except ValueError:
+                pass  # the trigger may already be running
 
     def registerForShutdown(self):
         """

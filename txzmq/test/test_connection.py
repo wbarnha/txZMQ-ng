@@ -74,6 +74,15 @@ class ZmqConnectionTestCase(unittest.TestCase):
             self.factory, ZmqEndpoint(ZmqEndpointType.bind, "inproc://#1"))
         self.assertEqual(expected, repr(result))
 
+    def test_shutdown_is_idempotent(self):
+        connection = ZmqTestReceiver(
+            self.factory, ZmqEndpoint(ZmqEndpointType.bind, "inproc://#1"))
+
+        connection.shutdown()
+        connection.shutdown()
+
+        self.assertNotIn(connection, self.factory.connections)
+
     def test_send_recv(self):
         r = ZmqTestReceiver(
             self.factory, ZmqEndpoint(ZmqEndpointType.bind, "inproc://#1"))

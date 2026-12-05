@@ -195,9 +195,11 @@ class ZmqConnection(object):
         """
         Shutdown (close) connection and ZeroMQ socket.
         """
-        self.factory.reactor.removeReader(self)
+        if self.factory is None:
+            return
 
-        self.factory.connections.discard(self)
+        factory = self.factory
+        factory.reactor.removeReader(self)
 
         self.socket.close()
         self.socket = None
@@ -207,6 +209,8 @@ class ZmqConnection(object):
         if self.read_scheduled is not None:
             self.read_scheduled.cancel()
             self.read_scheduled = None
+
+        factory.connections.discard(self)
 
     def __repr__(self):
         return "%s(%r, %r)" % (
