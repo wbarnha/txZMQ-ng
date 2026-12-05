@@ -130,6 +130,10 @@ class ZmqREQConnection(ZmqConnection):
 
         :param message: message data
         """
+        if len(message) < 2 or message[1] != b'':
+            raise ValueError(
+                "Malformed reply: expected a message ID and empty delimiter")
+
         msgId, msg = message[0], message[2:]
         self._releaseId(msgId)
         d, canceller = self._requests.pop(msgId, (None, None))
@@ -176,8 +180,14 @@ class ZmqREPConnection(ZmqConnection):
 
         :param message: message data
         """
-        i = message.index(b'')
-        assert i > 0
+        try:
+            i = message.index(b'')
+        except ValueError as e:
+            raise ValueError(
+                "Malformed request: missing empty delimiter") from e
+        if i < 2:
+            raise ValueError(
+                "Malformed request: expected routing identity and message ID")
         (routingInfo, msgId, payload) = (
             message[:i - 1], message[i - 1], message[i + 1:])
         msgParts = payload[0:]

@@ -88,6 +88,17 @@ class ZmqREQREPConnectionTestCase(unittest.TestCase):
         d.addCallback(check_response)
         return d
 
+    def test_rejects_malformed_reply_frames(self):
+        self.assertRaises(ValueError, self.s.messageReceived, [])
+        self.assertRaises(
+            ValueError, self.s.messageReceived, [b'message-id', b'payload'])
+
+    def test_rejects_malformed_request_frames(self):
+        self.assertRaises(
+            ValueError, self.r.messageReceived, [b'route', b'message-id'])
+        self.assertRaises(
+            ValueError, self.r.messageReceived, [b'', b'message-id', b''])
+
     def test_lot_send_recv_reply(self):
         deferreds = []
         for i in range(10):

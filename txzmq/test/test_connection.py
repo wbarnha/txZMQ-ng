@@ -90,6 +90,13 @@ class ZmqConnectionTestCase(unittest.TestCase):
 
         return _wait(0.01).addCallback(check)
 
+    def test_send_rejects_invalid_multipart_messages(self):
+        sender = ZmqTestSender(self.factory)
+
+        self.assertRaises(ValueError, sender.send, [])
+        self.assertRaises(TypeError, sender.send, 42)
+        self.assertRaises(TypeError, sender.send, [b'valid', 42])
+
     def test_send_recv_tcp(self):
         r = ZmqTestReceiver(
             self.factory, ZmqEndpoint(ZmqEndpointType.bind,

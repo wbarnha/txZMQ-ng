@@ -14,8 +14,6 @@ from twisted.python import log
 
 from zmq import zmq_version_info
 
-from txzmq.compat import is_nonstr_iter
-
 ZMQ3 = zmq_version_info()[0] >= 3
 
 
@@ -310,12 +308,34 @@ class ZmqConnection(object):
             message) or just str
         :type message: str or list of str
         """
-        if not is_nonstr_iter(message):
+        if isinstance(message, str):
+            message = message.encode()
+
+        if isinstance(message, bytes):
             self.socket.send(message, constants.NOBLOCK)
         else:
-            for m in message[:-1]:
+            try:
+                parts = list(message)
+            except TypeError as e:
+                raise TypeError(
+                    "message must be bytes, str, or an iterable of bytes "
+                    "or str") from e
+
+            if not parts:
+                raise ValueError("multipart message must not be empty")
+
+            encoded_parts = []
+            for part in parts:
+                if isinstance(part, str):
+                    part = part.encode()
+                if not isinstance(part, bytes):
+                    raise TypeError(
+                        "multipart message parts must be bytes or str")
+                encoded_parts.append(part)
+
+            for m in encoded_parts[:-1]:
                 self.socket.send(m, constants.NOBLOCK | constants.SNDMORE)
-            self.socket.send(message[-1], constants.NOBLOCK)
+            self.socket.send(encoded_parts[-1], constants.NOBLOCK)
 
         if self.read_scheduled is None:
             self.read_scheduled = reactor.callLater(0, self.doRead)
