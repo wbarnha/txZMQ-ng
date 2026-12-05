@@ -6,7 +6,7 @@ from twisted.trial import unittest
 
 from txzmq.connection import ZmqEndpoint, ZmqEndpointType
 from txzmq.factory import ZmqFactory
-from txzmq.test import _wait
+from txzmq.test import _wait, _waitFor
 from txzmq.req_rep import ZmqREPConnection, ZmqREQConnection, \
     ZmqRequestTimeoutError
 from txzmq.compat import binary_string_type
@@ -77,7 +77,9 @@ class ZmqREQREPConnectionTestCase(unittest.TestCase):
             self.assertEqual(
                 result, expected, "Message should have been received")
 
-        return _wait(0.01).addCallback(check)
+        return _waitFor(
+            lambda: len(getattr(self.r, 'messages', [])) >= 2
+        ).addCallback(check)
 
     def test_send_recv_reply(self):
         d = self.s.sendMsg(b'aaa')

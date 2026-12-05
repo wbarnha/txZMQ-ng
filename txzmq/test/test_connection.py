@@ -10,7 +10,7 @@ from twisted.trial import unittest
 
 from txzmq.connection import ZmqConnection, ZmqEndpoint, ZmqEndpointType
 from txzmq.factory import ZmqFactory
-from txzmq.test import _wait
+from txzmq.test import _waitFor
 
 
 class ZmqTestSender(ZmqConnection):
@@ -65,7 +65,9 @@ class ZmqConnectionTestCase(unittest.TestCase):
             self.assertEqual(
                 result, expected, "Message should have been received")
 
-        return _wait(0.01).addCallback(check)
+        return _waitFor(
+            lambda: len(getattr(r, 'messages', [])) >= 1
+        ).addCallback(check)
 
     def test_repr(self):
         expected = ("ZmqTestReceiver(ZmqFactory(), "
@@ -88,15 +90,19 @@ class ZmqConnectionTestCase(unittest.TestCase):
             self.assertEqual(
                 result, expected, "Message should have been received")
 
-        return _wait(0.01).addCallback(check)
+        return _waitFor(
+            lambda: len(getattr(r, 'messages', [])) >= 1
+        ).addCallback(check)
 
     def test_send_recv_tcp(self):
         r = ZmqTestReceiver(
             self.factory, ZmqEndpoint(ZmqEndpointType.bind,
-                                      "tcp://127.0.0.1:5555"))
+                                      "tcp://127.0.0.1:*"))
+        address = r.socket.get(constants.LAST_ENDPOINT)
+        if isinstance(address, bytes):
+            address = address.decode()
         s = ZmqTestSender(
-            self.factory, ZmqEndpoint(ZmqEndpointType.connect,
-                                      "tcp://127.0.0.1:5555"))
+            self.factory, ZmqEndpoint(ZmqEndpointType.connect, address))
 
         for i in range(100):
             s.send(str(i).encode())
@@ -107,15 +113,19 @@ class ZmqConnectionTestCase(unittest.TestCase):
             self.assertEqual(
                 result, expected, "Messages should have been received")
 
-        return _wait(0.01).addCallback(check)
+        return _waitFor(
+            lambda: len(getattr(r, 'messages', [])) >= 100
+        ).addCallback(check)
 
     def test_send_recv_tcp_large(self):
         r = ZmqTestReceiver(
             self.factory, ZmqEndpoint(ZmqEndpointType.bind,
-                                      "tcp://127.0.0.1:5555"))
+                                      "tcp://127.0.0.1:*"))
+        address = r.socket.get(constants.LAST_ENDPOINT)
+        if isinstance(address, bytes):
+            address = address.decode()
         s = ZmqTestSender(
-            self.factory, ZmqEndpoint(ZmqEndpointType.connect,
-                                      "tcp://127.0.0.1:5555"))
+            self.factory, ZmqEndpoint(ZmqEndpointType.connect, address))
 
         s.send([b'0' * 10000, b'1' * 10000])
 
@@ -125,4 +135,6 @@ class ZmqConnectionTestCase(unittest.TestCase):
             self.assertEqual(
                 result, expected, "Messages should have been received")
 
-        return _wait(0.01).addCallback(check)
+        return _waitFor(
+            lambda: len(getattr(r, 'messages', [])) >= 1
+        ).addCallback(check)

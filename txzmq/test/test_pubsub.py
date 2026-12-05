@@ -6,7 +6,7 @@ from twisted.trial import unittest
 from txzmq.connection import ZmqEndpoint, ZmqEndpointType
 from txzmq.factory import ZmqFactory
 from txzmq.pubsub import ZmqPubConnection, ZmqSubConnection
-from txzmq.test import _wait
+from txzmq.test import _wait, _waitFor
 
 from zmq.error import ZMQError
 
@@ -79,7 +79,9 @@ class ZmqConnectionTestCase(unittest.TestCase):
                 result, expected, "Message should have been received")
 
         return _wait(0.01).addCallback(publish) \
-            .addCallback(lambda _: _wait(0.01)).addCallback(check)
+            .addCallback(lambda _: _waitFor(
+                lambda: len(getattr(r, 'messages', [])) >= 2
+            )).addCallback(check)
 
     def test_send_recv__filter(self):
         r = ZmqTestSubConnection(
@@ -102,7 +104,9 @@ class ZmqConnectionTestCase(unittest.TestCase):
                 result, expected, "Message should have been received")
 
         return _wait(0.01).addCallback(publish) \
-            .addCallback(lambda _: _wait(0.01)).addCallback(check)
+            .addCallback(lambda _: _waitFor(
+                lambda: len(getattr(r, 'messages', [])) >= 1
+            )).addCallback(check)
 
     def test_send_recv_pgm(self):
         r = ZmqTestSubConnection(self.factory, ZmqEndpoint(
@@ -124,7 +128,10 @@ class ZmqConnectionTestCase(unittest.TestCase):
                 result, expected, "Message should have been received")
 
         return _wait(0.2).addCallback(publish) \
-            .addCallback(lambda _: _wait(0.2)).addCallback(check)
+            .addCallback(lambda _: _waitFor(
+                lambda: len(getattr(r, 'messages', [])) >= 1,
+                timeout=2.0
+            )).addCallback(check)
 
     def test_send_recv_multiple_endpoints(self):
         r = ZmqTestSubConnection(
@@ -152,7 +159,9 @@ class ZmqConnectionTestCase(unittest.TestCase):
                 sorted(result), expected, "Message should have been received")
 
         return _wait(0.1).addCallback(publish) \
-            .addCallback(lambda _: _wait(0.1)).addCallback(check)
+            .addCallback(lambda _: _waitFor(
+                lambda: len(getattr(r, 'messages', [])) >= 2
+            )).addCallback(check)
 
     if not _detect_epgm():
         test_send_recv_pgm.skip = "epgm:// not available"
