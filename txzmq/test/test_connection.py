@@ -27,6 +27,19 @@ class ZmqTestReceiver(ZmqConnection):
         self.messages.append(message)
 
 
+class _ReactorProxy(object):
+    def __init__(self, reactor):
+        self.reactor = reactor
+        self.call_later_count = 0
+
+    def __getattr__(self, name):
+        return getattr(self.reactor, name)
+
+    def callLater(self, *args, **kwargs):
+        self.call_later_count += 1
+        return self.reactor.callLater(*args, **kwargs)
+
+
 class ZmqConnectionTestCase(unittest.TestCase):
     """
     Test case for L{zmq.twisted.connection.Connection}.
@@ -89,6 +102,16 @@ class ZmqConnectionTestCase(unittest.TestCase):
                 result, expected, "Message should have been received")
 
         return _wait(0.01).addCallback(check)
+
+    def test_send_schedules_read_on_factory_reactor(self):
+        from twisted.internet import reactor
+
+        self.factory.reactor = _ReactorProxy(reactor)
+        sender = ZmqTestSender(
+            self.factory, ZmqEndpoint(ZmqEndpointType.connect, "inproc://#1"))
+        sender.send(b'abcd')
+
+        self.assertEqual(self.factory.reactor.call_later_count, 1)
 
     def test_send_recv_tcp(self):
         r = ZmqTestReceiver(
