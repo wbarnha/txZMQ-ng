@@ -8,7 +8,7 @@ import warnings
 
 from zmq import constants
 
-from twisted.internet import defer, reactor
+from twisted.internet import defer
 
 from txzmq.connection import ZmqConnection
 
@@ -115,8 +115,8 @@ class ZmqREQConnection(ZmqConnection):
 
         canceller = None
         if timeout is not None:
-            canceller = reactor.callLater(timeout, self._timeoutRequest,
-                                          messageId)
+            canceller = self.factory.reactor.callLater(
+                timeout, self._timeoutRequest, messageId)
 
         self._requests[messageId] = (d, canceller)
         self.send([messageId, b''] + list(messageParts))

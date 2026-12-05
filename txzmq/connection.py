@@ -8,7 +8,6 @@ from zmq import Socket
 
 from zope.interface import implementer
 
-from twisted.internet import reactor
 from twisted.internet.interfaces import IFileDescriptor, IReadDescriptor
 from twisted.python import log
 
@@ -318,7 +317,8 @@ class ZmqConnection(object):
             self.socket.send(message[-1], constants.NOBLOCK)
 
         if self.read_scheduled is None:
-            self.read_scheduled = reactor.callLater(0, self.doRead)
+            self.read_scheduled = self.factory.reactor.callLater(
+                0, self.doRead)
 
     def messageReceived(self, message):
         """

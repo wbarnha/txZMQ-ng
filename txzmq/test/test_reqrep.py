@@ -12,6 +12,19 @@ from txzmq.req_rep import ZmqREPConnection, ZmqREQConnection, \
 from txzmq.compat import binary_string_type
 
 
+class _ReactorProxy(object):
+    def __init__(self, reactor):
+        self.reactor = reactor
+        self.call_later_delays = []
+
+    def __getattr__(self, name):
+        return getattr(self.reactor, name)
+
+    def callLater(self, *args, **kwargs):
+        self.call_later_delays.append(args[0])
+        return self.reactor.callLater(*args, **kwargs)
+
+
 class ZmqTestREPConnection(ZmqREPConnection):
     def gotMessage(self, messageId, *messageParts):
         if not hasattr(self, 'messages'):
@@ -144,6 +157,16 @@ class ZmqREQREPConnectionTestCase(unittest.TestCase):
         return self.s.sendMsg(b'aaa', timeout=0.1).addCallback(
             lambda response: self.assertEquals(response, [b'aaa'])
         )
+
+    def test_timeout_uses_factory_reactor(self):
+        proxy = _ReactorProxy(reactor)
+        self.factory.reactor = proxy
+        d = self.s.sendMsg(b'aaa', timeout=10.0)
+
+        self.assertIn(10.0, proxy.call_later_delays)
+        d.cancel()
+        return d.addErrback(lambda failure: failure.trap(
+            "twisted.internet.defer.CancelledError"))
 
     def test_send_timeout_fail(self):
         b = ZmqEndpoint(ZmqEndpointType.bind, "ipc://#4")
